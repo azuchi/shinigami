@@ -14,7 +14,7 @@ SCRIPTSIG=$($SCRIPT_DIR/text_to_byte_array.sh "$SCRIPTIN")
 # Remove outer brackets []
 SCRIPTSIG=${SCRIPTSIG:1:${#SCRIPTSIG}-2}
 
-JOINED_INPUTS="[[],0,0,$SCRIPTSIG]"
+JOINED_INPUTS="[[],0,0,$SCRIPTSIG,0,0]"
 
 echo "scarb cairo-run --package shinigami_cmds --function run $JOINED_INPUTS"
 scarb cairo-run --package shinigami_cmds --function run $JOINED_INPUTS

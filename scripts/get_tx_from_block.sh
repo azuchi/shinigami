@@ -12,29 +12,20 @@ fi
 BLOCK_HEIGHT=$1
 TX_INDEX=$2
 
-RPC_API="https://bitcoin-mainnet.public.blastapi.io"
+BLOCKSTREAM_API="https://blockstream.info/api"
 
-# First, get the block hash for the given height
-BLOCK_HASH_RES=$(curl -s -X POST -H "Content-Type: application/json" \
-    -d "{\"jsonrpc\":\"1.0\",\"id\":0,\"method\":\"getblockhash\",\"params\":[$BLOCK_HEIGHT]}" \
-    $RPC_API)
+# Get the block hash for the given height
+BLOCK_HASH=$(curl -s "$BLOCKSTREAM_API/block-height/$BLOCK_HEIGHT")
 
-BLOCK_HASH=$(echo $BLOCK_HASH_RES | jq -r '.result')
-
-if [ -z "$BLOCK_HASH" ] || [ "$BLOCK_HASH" = "null" ]; then
+if [ -z "$BLOCK_HASH" ] || [ "$BLOCK_HASH" = "Block not found" ]; then
     echo "Error: Could not fetch block hash for height $BLOCK_HEIGHT"
     exit 1
 fi
 
-# Then, get the block data which includes all transaction hashes
-BLOCK_DATA_RES=$(curl -s -X POST -H "Content-Type: application/json" \
-    -d "{\"jsonrpc\":\"1.0\",\"id\":0,\"method\":\"getblock\",\"params\":[\"$BLOCK_HASH\"]}" \
-    $RPC_API)
+# Get the transaction hash at the specified index
+TX_HASH=$(curl -s "$BLOCKSTREAM_API/block/$BLOCK_HASH/txid/$TX_INDEX")
 
-# Extract the transaction hash at the specified index
-TX_HASH=$(echo $BLOCK_DATA_RES | jq -r ".result.tx[$TX_INDEX]")
-
-if [ -z "$TX_HASH" ] || [ "$TX_HASH" = "null" ]; then
+if [ -z "$TX_HASH" ] || [ "$TX_HASH" = "Transaction not found" ]; then
     echo "Error: Could not find transaction at index $TX_INDEX in block $BLOCK_HEIGHT"
     exit 1
 fi

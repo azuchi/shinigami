@@ -11,14 +11,21 @@ echo "Running block $BLOCK"
 OUTPUTS=$BASE_DIR/outputs/block-$BLOCK
 mkdir -p $OUTPUTS
 
-RPC_API="https://bitcoin-mainnet.public.blastapi.io"
+BLOCKSTREAM_API="https://blockstream.info/api"
 
-# Fetch blockhash
-RES=$(curl -s -X POST -H "Content-Type: application/json" -d "{\"jsonrpc\":\"1.0\",\"id\":0,\"method\":\"getblockhash\", \"params\": [$BLOCK]}" $RPC_API)
-BLOCKHASH=$(echo $RES | jq -r '.result')
+# Fetch block hash
+BLOCKHASH=$(curl -s "$BLOCKSTREAM_API/block-height/$BLOCK")
 
-# Fetch the block
-RES=$(curl -s -X POST -H "Content-Type: application/json" -d "{\"jsonrpc\":\"1.0\",\"id\":0,\"method\":\"getblock\", \"params\": [\"$BLOCKHASH\"]}" $RPC_API)
+if [ -z "$BLOCKHASH" ] || [ "$BLOCKHASH" = "Block not found" ]; then
+    echo "Error: Could not fetch block hash for height $BLOCK"
+    exit 1
+fi
+
+# Fetch the block transaction list
+TXIDS=$(curl -s "$BLOCKSTREAM_API/block/$BLOCKHASH/txids")
+
+# Get total transaction count
+TX_COUNT=$(echo $TXIDS | jq -r 'length')
 
 # Loop through the transactions
 FIRST_IDX=$2
@@ -27,11 +34,11 @@ if [ -z "$FIRST_IDX" ]; then
 fi
 LAST_IDX=$3
 if [ -z "$LAST_IDX" ]; then
-  LAST_IDX=$(echo $RES | jq -r ".result.tx | length")
+  LAST_IDX=$TX_COUNT
 fi
 IDX=$FIRST_IDX
 while true; do
-  TXID=$(echo $RES | jq -r ".result.tx[$IDX]")
+  TXID=$(echo $TXIDS | jq -r ".[$IDX]")
   if [ "$TXID" == "null" ]; then
     break
   fi
